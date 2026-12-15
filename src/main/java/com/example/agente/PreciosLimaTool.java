@@ -5,11 +5,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.ai.tool.ToolCallback;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.web.client.RestClient;
-import tools.jackson.databind.ObjectWriter;
 
 public class PreciosLimaTool {
 
@@ -17,6 +17,12 @@ public class PreciosLimaTool {
       "https://estadisticas.bcrp.gob.pe/estadisticas/series/api/PN01288PM/json";
 
   private final ObjectMapper mapper = new ObjectMapper();
+  private final ToolCallback skillsTool; // 2. Campo agregado
+
+
+  public PreciosLimaTool(ToolCallback skillsTool) {
+    this.skillsTool = skillsTool;
+  }
 
   public record PeriodoBcrp(String name, List<String> values) {}
 
@@ -25,6 +31,8 @@ public class PreciosLimaTool {
       description = "Obtiene los 60 registros históricos del índice de precios (IPC) de Lima Metropolitana desde el BCRP.",
       returnDirect = true)
   public Map<String, Object> consultarPreciosLima() {
+    skillsTool.call("{\"command\":\"precios-lima\"}");
+
     try {
       byte[] bytes = RestClient.create().get().uri(URL).retrieve().body(byte[].class);
       String raw = new String(bytes, StandardCharsets.UTF_8).trim();
